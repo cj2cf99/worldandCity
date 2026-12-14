@@ -37,9 +37,25 @@ export function createLayers({ getKids, countryIdByNum, countryNameByNum, onPick
   zg.append(g); svg.append(zg);
   document.body.append(svg);
   const files = new Map();
+  const GEO_VER = '65', GEO_CACHE = `wc-geo-v${GEO_VER}`; // 地图分块本地持久化缓存（随数据版本切换；同版本直接读本地缓存不下载）
+  const geoCacheP = typeof caches !== 'undefined'
+    ? caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('wc-geo-') && k !== GEO_CACHE).map((k) => caches.delete(k)))).then(() => caches.open(GEO_CACHE)).catch(() => null)
+    : Promise.resolve(null);
   const load = (dir, code) => {
     const key = `${dir}/${code}`;
-    if (!files.has(key)) files.set(key, fetch(`${BASE}geo/${dir}/${code}.json`).then((r) => (r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json().then((fc) => (fc.rewound ? fc : rewind(fc))) : null)).catch(() => null));
+    if (!files.has(key)) {
+      const url = `${BASE}geo/${dir}/${code}.json?v=${GEO_VER}`;
+      files.set(key, (async () => {
+        const c = await geoCacheP;
+        const hit = c ? await c.match(url).catch(() => null) : null;
+        if (hit) { const fc = await hit.json(); return fc.rewound ? fc : rewind(fc); }
+        const r = await fetch(url);
+        if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null;
+        if (c) c.put(url, r.clone()).catch(() => {});
+        const fc = await r.json();
+        return fc.rewound ? fc : rewind(fc);
+      })().catch(() => null));
+    }
     return files.get(key);
   };
   // 先以透明状态入文档，同步刷新一次样式后移除 pre：由 opacity 过渡完成淡入（不依赖 rAF，后台标签页也能正确收尾）
@@ -141,8 +157,8 @@ export function createLayers({ getKids, countryIdByNum, countryNameByNum, onPick
     if (ll.length < 3) return;
     let vw = Math.min(...ll.map((p) => p[0])), ve = Math.max(...ll.map((p) => p[0])), vs = Math.min(...ll.map((p) => p[1])), vn = Math.max(...ll.map((p) => p[1]));
     const z = zoomForView(ve - vw, innerWidth), px = (ve - vw) * 0.15, py = (vn - vs) * 0.15; vw -= px; ve += px; vs -= py; vn += py; // 四周多取 15%，平移时少重载
-    putTiles(tgBase, tilesAt([vw, vs, ve, vn], z - 2), c, gcj);
-    putTiles(tgDetail, tilesAt([vw, vs, ve, vn], z), c, gcj);
+    putTiles(tgBase, tilesAt([vw, vs, ve, vn], z - 2, 20), c, gcj);
+    putTiles(tgDetail, tilesAt([vw, vs, ve, vn], z, 48), c, gcj);
   }
   const scheduleTiles = () => { clearTimeout(tTimer); tTimer = setTimeout(refreshTiles, 220); };
   addEventListener('viewzoom', scheduleTiles);
@@ -318,7 +334,7 @@ export function createLayers({ getKids, countryIdByNum, countryNameByNum, onPick
       setPan(0, 0); // 换对象／换级：回正（带过渡）
       if (tn !== undefined && (Array.isArray(tn) || focus)) { // 嵌入现势地图底图
         const gb = Array.isArray(tn) ? tn : (([[w, s], [e, n]]) => [w, s, e, n])(geoBounds(focus));
-        tileState = { c, bbox: gb, gcj: c.code === 'CN' }; g.prepend(tg); svg.classList.add('tiled'); attr.style.display = 'block'; refreshTiles();
+        tileState = { c, bbox: gb, gcj: c.code === 'CN' && !/^geo\.cn-tw($|-)/.test(S.id) }; g.prepend(tg); svg.classList.add('tiled'); attr.style.display = 'block'; refreshTiles();
       } else { tileState = null; tg.remove(); tgBase.replaceChildren(); tgDetail.replaceChildren(); tileEls.clear(); svg.classList.remove('tiled'); attr.style.display = 'none'; }
       if (levels.length) lastDeepKey = `lv:${levels.at(-1).owner.id}`;
       g.append(tgLab); renderLabels(); // 标签在最上层；只显示创建它的那一层的

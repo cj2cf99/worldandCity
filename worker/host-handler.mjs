@@ -26,12 +26,20 @@ export function createWorldCityHandler({ authorize }) {
         if (!file) return json({ error: { code: 'NOT_FOUND', message: '页面不存在' } }, 404);
         if (!env.STOCKCHECK_ASSETS?.fetch) return json({ error: { code: 'ASSETS_MISSING', message: '静态资源未配置' } }, 503);
         const target = new URL(request.url); target.pathname = `${BASE}/${file}`; target.search = '';
-        const clean = new Headers(request.headers); clean.delete('If-None-Match'); clean.delete('If-Modified-Since');
+        const isHtml = file === 'index.html', isAsset = file.startsWith('assets/'), isGeo = file.startsWith('geo/');
+        const clean = new Headers(request.headers);
+        if (isHtml) { clean.delete('If-None-Match'); clean.delete('If-Modified-Since'); }
         const res = await env.STOCKCHECK_ASSETS.fetch(new Request(target, { method, headers: clean }));
         const out = new Headers(res.headers);
         for (const [k, v] of Object.entries(headers)) out.set(k, v);
-        out.delete('ETag'); out.delete('Content-Length');
-        if (file === 'index.html') { out.set('Content-Security-Policy', csp); out.set('Referrer-Policy', 'strict-origin-when-cross-origin'); } // OSM 瓦片政策要求请求带 Referer：页面只向外部发送站点来源（不含路径），其余响应仍为 no-referrer
+        if (isHtml) {
+          out.delete('ETag'); out.delete('Content-Length');
+          out.set('Content-Security-Policy', csp); out.set('Referrer-Policy', 'strict-origin-when-cross-origin'); // OSM 瓦片政策要求请求带 Referer：页面只向外部发送站点来源（不含路径），其余响应仍为 no-referrer
+        } else if (isAsset || (isGeo && url.searchParams.has('v'))) {
+          out.set('Cache-Control', 'private, max-age=31536000, immutable');
+        } else if (isGeo) {
+          out.set('Cache-Control', 'private, no-cache'); // 保留 ETag 支持 304 协商缓存，本地存在且最新时不重复下载正文
+        }
         return new Response(method === 'HEAD' ? null : res.body, { status: res.status, headers: out });
       }
       if (method !== 'GET' && ((request.headers.get('origin') && request.headers.get('origin') !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site')) {

@@ -8,7 +8,7 @@ import { geoArea } from 'd3-geo';
 
 const ROOT = new URL('../web/public/geo/', import.meta.url);
 const ORIG = new URL('../data/private/geo-orig/', import.meta.url);
-const TOL = { jp: 0.00005, cn: 0, adm1: 0.003 }; // 度。jp／cn 带 OSM 瓦片底图，最大放大 1000% 时 1 像素约 0.00004°，所以 jp 取约 5 m、cn 不简化；adm1 无瓦片底图，约 300 m
+const TOL = { jp: 0.00018, cn: 0, adm1: 0.003 }; // 度。jp 带 OSM 瓦片且坐标已为 4 位小数（0.0001°≈11m），取 0.00018°≈20m 兼顾精度与单块体积；cn 不简化；adm1 通用无瓦片取 0.003°
 const mul = Number(process.argv[2] || 1);
 const inv = (p) => geoArea({ type: 'Polygon', coordinates: p }) > 2 * Math.PI;
 const flip = (p) => p.map((r) => r.slice().reverse());
@@ -49,7 +49,7 @@ for (const dir of ['jp', 'cn', 'adm1']) {
     if (!f.endsWith('.json')) continue;
     const u = new URL(`${dir}/${f}`, ROOT), raw = readFileSync(new URL(`${dir}/${f}`, ORIG), 'utf8'), fc = JSON.parse(raw);
     if (fc.type !== 'FeatureCollection') continue;
-    const tol = TOL[dir] * mul;
+    const tol = (f.startsWith('geo.kr-') ? 0.00018 : TOL[dir]) * mul;
     for (const ft of fc.features) {
       const g = ft.geometry; if (!g) continue;
       if (g.type === 'Polygon') g.coordinates = simpPoly(fixPoly(g.coordinates), tol);

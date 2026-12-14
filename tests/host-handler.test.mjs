@@ -29,9 +29,17 @@ test('页面与深链接回到同一个 index.html；静态文件只放行白名
   }
   assert.equal(fetched.at(-1), '/worldandcity/index.html');
   assert.equal((await call('/worldandcity')).status, 308);
-  assert.equal((await call('/worldandcity/assets/main-abc12345.js')).status, 200);
-  assert.equal((await call('/worldandcity/assets/main-abc12345.js')).headers.get('referrer-policy'), 'no-referrer');
-  assert.equal((await call('/worldandcity/geo/jp/JP-40.json')).status, 200);
+  const jsRes = await call('/worldandcity/assets/main-abc12345.js');
+  assert.equal(jsRes.status, 200);
+  assert.equal(jsRes.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(jsRes.headers.get('cache-control'), /immutable/);
+  const geoRes = await call('/worldandcity/geo/jp/JP-40.json');
+  assert.equal(geoRes.status, 200);
+  assert.equal(geoRes.headers.get('etag'), 'x');
+  assert.equal(geoRes.headers.get('cache-control'), 'private, no-cache');
+  const geoVerRes = await call('/worldandcity/geo/jp/JP-40.json?v=65');
+  assert.equal(geoVerRes.status, 200);
+  assert.match(geoVerRes.headers.get('cache-control'), /immutable/);
   for (const bad of ['/worldandcity/nebula/a.jpg', '/worldandcity/geo/jp/japan.topojson', '/worldandcity/assets/../x.js', '/worldandcity/n/a/b', '/worldandcity/index.html']) assert.equal((await call(bad)).status, 404, bad);
   assert.equal((await call('/worldandcity/', { method: 'POST' })).status, 405);
 });

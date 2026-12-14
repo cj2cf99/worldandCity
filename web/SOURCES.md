@@ -10,5 +10,7 @@
 | 全球一级行政区 `web/public/geo/adm1/` | Natural Earth 10m admin-1 states/provinces（github.com/nvkelso/natural-earth-vector，ne_10m_admin_1_states_provinces.geojson，约 40.7 MB） | 公有领域；几何文件**不入库**，由 `scripts/build-adm1.mjs` 生成（中文／英文／日文名、类型、ISO 3166-2、区域、面积也取自该数据） | 各国二层节点与轮廓（中国、日本除外） |
 
 3D 模型（帆船、仪轨、水晶）与着色器均为本项目用程序生成，无外部贴图或模型素材。
-| 现势地图底图（运行时加载）| OpenStreetMap 标准瓦片 tile.openstreetmap.org（浏览器按需请求，**不下载、不入库**） | © OpenStreetMap contributors（ODbL；瓦片图为 CC BY-SA 2.0）；需署名，页面右下角已显示；遵守其瓦片使用政策（只在查看指定地区时加载少量瓦片） | 咸阳、西安、无锡、呼和浩特各区县与埼玉市、东京、北九州市的局部地图底图（`web/tiles.js`） |
-| 日本市区町村轮廓 `web/public/geo/jp/JP-11/13/40/35.json` 及各政令市的区 | 国土交通省 国土数値情報「行政区域データ N03-20240101」（nlftp.mlit.go.jp，埼玉／东京／福冈／山口 4 个文件，约 29 MB） | 政府标准利用规约（第2.0版）；出处：国土交通省 国土数値情報（行政区域データ）を加工して作成；几何文件**不入库**，由 `scripts/build-jp-detail.mjs` 生成 | 埼玉、东京、福冈各市区町村及下关市的节点与轮廓 |
+| 现势地图底图（运行时加载）| OpenStreetMap 标准瓦片 tile.openstreetmap.org（浏览器按需请求，**不下载、不入库**） | © OpenStreetMap contributors（ODbL；瓦片图为 CC BY-SA 2.0）；需署名，页面右下角已显示；遵守其瓦片使用政策（只在查看指定地区时加载少量瓦片） | 中国（含港澳台）、日本、韩国各级局部地图底图（`web/tiles.js`） |
+| 日本市区町村轮廓 `web/public/geo/jp/JP-01..47.json` 及各政令市的区 | 国土交通省 国土数値情報「行政区域データ N03-20240101」（nlftp.mlit.go.jp，全 47 都道府县） | 政府标准利用规约（第2.0版）；出处：国土交通省 国土数値情報（行政区域データ）を加工して作成；几何文件**不入库**，由 `scripts/build-jp-detail.mjs` 生成 | 日本全 47 都道府县的市区町村及 20 个政令指定都市的区节点与轮廓 |
+| 台湾各县市轮廓 `web/public/geo/cn/710000.json` | npm `taiwan-atlas`（counties-10t.json，WGS84） | 公开数据集；几何文件**不入库**，由 `scripts/build-tw.mjs` 生成 | 台湾省 22 个县市节点与轮廓 |
+| 韩国市郡区轮廓 `web/public/geo/adm1/geo.kr-*.json` | github.com/southkorea/southkorea-maps（KOSTAT 2018 统计厅，WGS84） | MIT；几何文件**不入库**，由 `scripts/build-kr-detail.mjs` 生成 | 韩国 17 个一级行政区下的 250 个市／郡／区节点与轮廓 |
